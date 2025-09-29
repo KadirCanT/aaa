@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SQL Query Viewer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+    <header>
+        <h1>SQL Query Viewer</h1>
+    </header>
+    <div class="container">
+        <div class="query-list">
+            {% for query_id, (title, query_text) in default_queries.items() %}
+            <div class="query-box">
+                <h3>{{ title }}</h3>
+                <a href="{{ url_for('query', query_id=query_id) }}">
+                    <button>Run Query</button>
+                </a>
+            </div>
+            {% endfor %}
+
+            {% for query_id, (title, query_text) in user_queries.items() %}
+            <div class="query-box">
+                <h3>{{ title }}</h3>
+                <a href="{{ url_for('query', query_id=query_id + default_queries_len) }}">
+                    <button>Run Query</button>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+
+        <div class="add-query">
+            <h2>Add New Query</h2>
+            <form method="post" action="{{ url_for('add_query') }}">
+                <label for="title">Query Title</label>
+                <input type="text" id="title" name="title" placeholder="Enter Query Title" required><br>
+
+                <label for="new_query">Query</label>
+                <textarea id="new_query" name="new_query" placeholder="Write your SQL query here..."
+                    required></textarea><br>
+
+                <button type="submit">Add Query</button>
+            </form>
+        </div>
+
+        <div class="back-home">
+            <a href="{{ url_for('home') }}">
+                <button>Back to Home</button>
+            </a>
+        </div>
+    </div>
+</body>
+
+</html>

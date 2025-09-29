@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SQL Query Viewer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+
+        header {
+            background-color: #333;
+            color: #fff;
+            padding: 10px 0;
+            text-align: center;
+        }
+
+        button {
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 4px 2px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .container {
+            width: 80%;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .query-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .query-box {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            flex: 1 1 30%;
+            /* Flex item will grow and shrink, taking 30% of the container width */
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .query-box h3 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .query-box button {
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 14px;
+            margin-top: 10px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .query-box button:hover {
+            background-color: #0056b3;
+        }
+
+        .add-query {
+            margin-top: 20px;
+        }
+
+        .add-query form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .add-query input,
+        .add-query textarea {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .add-query button {
+            background-color: #28a745;
+        }
+
+        .add-query button:hover {
+            background-color: #218838;
+        }
+
+        .back-home {
+            margin-top: 20px;
+            text-align: right;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>SQL Query Viewer</h1>
+    </header>
+    <div class="container">
+        <div class="query-list">
+            {% for query_id, (title, query_text) in default_queries.items() %}
+            <div class="query-box">
+                <h3>{{ title }}</h3>
+                <a href="{{ url_for('query', query_id=query_id) }}">
+                    <button>Run Query</button>
+                </a>
+            </div>
+            {% endfor %}
+
+            {% for query_id, (title, query_text) in user_queries.items() %}
+            <div class="query-box">
+                <h3>{{ title }}</h3>
+                <a href="{{ url_for('query', query_id=query_id) }}">
+                    <button>Run Query</button>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="add-query">
+            <h2>Add New Query</h2>
+            <form method="post" action="{{ url_for('add_query') }}">
+                <label for="title">Query Title</label>
+                <input type="text" id="title" name="title" placeholder="Enter Query Title" required><br>
+
+                <label for="new_query">Query</label>
+                <textarea id="new_query" name="new_query" placeholder="Write your SQL query here..."
+                    required></textarea><br>
+
+                <button type="submit">Add Query</button>
+            </form>
+        </div>
+
+        <div class="back-home">
+            <a href="{{ url_for('home') }}">
+                <button>Back to Home</button>
+            </a>
+        </div>
+    </div>
+</body>
+
+</html>

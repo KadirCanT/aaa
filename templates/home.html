@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Home Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+
+        header {
+            background-color: #333;
+            color: #fff;
+            padding: 10px 0;
+            text-align: center;
+        }
+
+        .container {
+            width: 80%;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .report-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+
+        .report-button {
+            display: inline-block;
+            background-color: #007bff;
+            color: #fff;
+            padding: 10px 20px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 18px;
+            border-radius: 4px;
+            margin: 10px;
+            flex: 1 1 30%; /* Flex item will grow and shrink, taking 30% of the container width */
+        }
+
+        .report-button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>RAPORLARI</h1>
+    </header>
+    <div class="container">
+        <h2>RAPOR SEÇİNİZ</h2>
+        <div class="report-buttons">
+            <a href="{{ url_for('report1') }}" class="report-button">CICS RAPORLAMA</a>
+            <a href="{{ url_for('report2') }}" class="report-button">CPU RAPORLAMA</a>
+            <a href="{{ url_for('report3') }}" class="report-button">MSU RAPORLAMA</a>
+            <!-- Add more buttons as needed -->
+        </div>
+    </div>
+</body>
+
+</html>

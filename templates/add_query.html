@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Yeni Sorgu Ekle</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Yeni Sorgu Ekle</h1>
+    </header>
+    <div class="copy-query-container">
+        <div class="copy-query-header">
+            <h2>Yeni Sorgu Oluştur</h2>
+        </div>
+        <form method="post" action="{{ url_for('save_new_query') }}">
+            <input type="hidden" name="redirect_url" value="{{ request.form.get('redirect_url', url_for('index')) }}">
+            <input type="text" name="title" placeholder="Query Title" required>
+            <textarea name="new_query" placeholder="Enter SQL query here" required></textarea>
+            <button type="submit">Add Query</button>
+        </form>
+        
+
+        <div class="back-home">
+            <a href="{{ url_for('home') }}">
+                <button>Back to Home</button>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

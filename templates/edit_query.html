@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Query</title>
+    <style>
+        /* (Same styling as in report1.html) */
+    </style>
+</head>
+<body>
+    <h1>Edit Query</h1>
+
+    <!-- Flash mesajları -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-message {{ messages[0][0] }}">
+                {{ messages[0][1] }}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Sorgu düzenleme formu -->
+    <form method="POST">
+        <label for="title">Query Name:</label>
+        <input type="text" id="title" name="title" value="{{ title }}" required>
+
+        <label for="sql_query">SQL Query:</label>
+        <textarea id="sql_query" name="sql_query" rows="4" required>{{ query }}</textarea>
+
+        <button type="submit">Update Query</button>
+    </form>
+
+    <div class="back-button">
+        <form action="{{ url_for('report1') }}" method="GET">
+            <button type="submit">Back to Report 1</button>
+        </form>
+    </div>
+</body>
+</html>

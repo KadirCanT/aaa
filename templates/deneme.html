@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SQL Query</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('static', filename='js/jquery-3.6.0.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/jquery-ui.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/jquery-ui-timepicker-addon.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/jquery-ui.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/jquery-ui-timepicker-addon.css') }}">
+    <style>
+        .clickable-date,
+        .clickable-city,
+        .clickable-time,
+        .clickable-pattern {
+            color: blue;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>SQL Query</h1>
+    </header>
+    <div class="container">
+        {% if error %}
+        <p class="error">Error: {{ error }}</p>
+        {% endif %}
+        <form method="post">
+            <!-- SQL Sorgusu -->
+            <label for="query">SQL Query:</label><br>
+            <div id="query-display">{{ query }}</div>  <!-- Burada query'yi gösteriyoruz -->
+            <textarea id="query" name="query" rows="10" cols="50" style="display:none;">{{ query }}</textarea><br><br>
+
+            <button type="submit">Run Query</button>
+        </form>
+        <a href="{{ url_for('home') }}">
+            <button type="button">Home</button>
+        </a>
+
+        {% if result %}
+        <h2>Results</h2>
+        <table>
+            <thead>
+                <tr>
+                    {% for col in result[0].keys() %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in result %}
+                <tr>
+                    {% for col in row.values() %}
+                    <td>{{ col }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <a href="{{ url_for('plot') }}">
+            <button>Create Chart</button>
+        </a>
+
+        <a href="{{ url_for('copy_query') }}">
+            <button>Copy and Add New Query</button>
+        </a>
+        {% endif %}
+    </div>
+
+    <script>
+        // Burada sorgu metnini tıklanabilir hale getirme fonksiyonu mevcut
+        $(document).ready(function () {
+            const queryTextarea = $("#query");
+            const queryDisplay = $("#query-display");
+
+            // Regex tanımlamaları
+            const dateRegex = /\b\d{4}\/\d{2}\/\d{2}\b|\b\d{2}\/\d{2}\/\d{4}\b/g; // Tarih
+            const cityRegex = /TrxName='[^']*'/g; // Şehir
+            const timeRegex = /\b\d{2}:\d{2}(:\d{2})?\b/g; // Saat
+            const patternRegex = /(CICSLA%P|CICSMA%P|CICSBA%P)/g; // CICS Desenleri
+
+            // Alanları tıklanabilir hale getirme
+            function makeFieldsClickable() {
+                const queryText = queryTextarea.val();
+
+                let updatedQuery = queryText
+                    .replace(dateRegex, function (match) {
+                        return `<span class="clickable-date" data-date="${match}">${match}</span>`;
+                    })
+                    .replace(cityRegex, function (match) {
+                        const cityName = match.match(/'([^']*)'/)[1];
+                        return `<span class="clickable-city" data-city="${cityName}">${match}</span>`;
+                    })
+                    .replace(timeRegex, function (match) {
+                        return `<span class="clickable-time" data-time="${match}">${match}</span>`;
+                    })
+                    .replace(patternRegex, function (match) {
+                        return `<span class="clickable-pattern" data-pattern="${match}">${match}</span>`;
+                    });
+
+                queryDisplay.html(updatedQuery);
+            }
+
+            // İlk işlem
+            makeFieldsClickable();
+        });
+    </script>
+</body>
+</html>

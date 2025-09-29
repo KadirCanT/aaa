@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Query Result</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        h1, h2 {
+            text-align: center;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+        .graph-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Query Result</h1>
+
+    <!-- SQL Sorgu Sonucu Tablosu -->
+    <table>
+        <thead>
+            <tr>
+                {% for column in column_names %}
+                    <th>{{ column }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in result %}
+                <tr>
+                    {% for item in row %}
+                    <td>{{ item }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Grafik Gösterimi -->
+    <div class="graph-container">
+        <h2>Graph of Results</h2>
+        <img src="data:image/png;base64,{{ graph_url }}" alt="Graph of query results">
+    </div>
+
+    <!-- Anasayfaya Dön Butonu -->
+    <div class="back-button" style="text-align: center; margin-top: 20px;">
+        <form action="/" method="GET">
+            <button type="submit" style="padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 5px;">Anasayfaya Dön</button>
+        </form>
+    </div>
+</body>
+</html>
+<!-- Compare this snippet from templates/report3.html: -->  
+<!--             align-items: center;
+ -->

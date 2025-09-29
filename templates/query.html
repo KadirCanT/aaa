@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SQL Query {{ query_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('static', filename='js/jquery-3.6.0.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/jquery-ui.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/jquery-ui-timepicker-addon.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/jquery-ui.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/jquery-ui-timepicker-addon.css') }}">
+    <style>
+        .clickable-date,
+        .clickable-city,
+        .clickable-time,
+        .clickable-pattern {
+            color: blue;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>SQL Query {{ query_id }}</h1>
+    </header>
+    <div class="container">
+        {% if error %}
+        <p class="error">Error: {{ error }}</p>
+        {% endif %}
+        <form method="post">
+            <!-- SQL Sorgusu -->
+            <label for="query">SQL Query:</label><br>
+            <div id="query-display"></div>
+            <textarea id="query" name="query" rows="10" cols="50" style="display:none;">{{ query }}</textarea><br><br>
+
+            <button type="submit">Run Query</button>
+        </form>
+        <form action="{{ url_for('plot_sql') }}" method="POST">
+            <input type="hidden" name="query_text" value="{{ query }}">
+            <input type="hidden" name="query_title" value="Ad Hoc Query">
+            <button type="submit" class="btn btn-primary">Grafiği Göster</button>
+        </form>
+        
+        
+        <a href="{{ url_for('home') }}">
+            <button type="button">Home</button>
+        </a>
+
+        {% if result %}
+        <h2>Results</h2>
+        <table>
+            <thead>
+                <tr>
+                    {% for col in columns %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in result %}
+                <tr>
+                    {% for col in row %}
+                    <td>{{ col }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+       
+        <a href="{{ url_for('copy_query', query_id=query_id) }}">
+            <button>Copy and Add New Query</button>
+        </a>
+        {% endif %}
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            const queryTextarea = $("#query");
+            const queryDisplay = $("#query-display");
+
+            // Regex tanımlamaları
+            // Regex tanımlamaları
+            const dateRegex = /\b\d{4}\/\d{2}\/\d{2}\b|\b\d{2}\/\d{2}\/\d{4}\b/g; // Tarih (yyyy/mm/dd veya dd/mm/yyyy)
+
+            const cityRegex = /TrxName='[^']*'/g; // Şehir
+            const timeRegex = /\b\d{2}:\d{2}(:\d{2})?\b/g; // Saat (HH:mm:ss veya HH:mm)
+            const patternRegex = /(CICSLA%P|CICSMA%P|CICSBA%P)/g; // CICS Desenleri
+
+            function updateQueryText() {
+                        const cityRegex = document.getElementById('city').value; // Seçilen kurum ID
+                        const queryTextarea = document.getElementById('new_query'); // Query metnini al
+                        let queryText = queryTextarea.value;
+
+                        // 'sınıfno' için harfleri koruyarak sadece sayıları güncelle
+                        queryText = queryText.replace(/sınıfno='(\D*?)(\d+)'/g, (match, prefix, numbers) => {
+                            return `sınıfno='${prefix}${cityRegex}'`;
+                        });
+
+                        queryTextarea.value = queryText; // Güncellenmiş sorguyu textarea'ya yaz
+                    }
+
+            // Alanları tıklanabilir hale getirme
+            function makeFieldsClickable() {
+                const queryText = queryTextarea.val();
+
+                let updatedQuery = queryText
+                    .replace(dateRegex, function (match) {
+                        return `<span class="clickable-date" data-date="${match}">${match}</span>`;
+                    })
+                    .replace(cityRegex, function (match) {
+                        const cityName = match.match(/'([^']*)'/)[1];
+                        return `<span class="clickable-city" data-city="${cityName}">${match}</span>`;
+                    })
+                    .replace(timeRegex, function (match) {
+                        return `<span class="clickable-time" data-time="${match}">${match}</span>`;
+                    })
+                    .replace(patternRegex, function (match) {
+                        return `<span class="clickable-pattern" data-pattern="${match}">${match}</span>`;
+                    });
+
+                queryDisplay.html(updatedQuery);
+            }
+
+            // İlk işlem
+            makeFieldsClickable();
+
+            $(document).on("click", function () {
+                $(".dropdown-container").remove();
+                $(".cics").remove();
+            });
+
+            $(document).on("click", ".clickable-pattern, .clickable-city, .search-container", function (event) {
+                event.stopPropagation();
+            });
+
+            queryDisplay.on("click", ".clickable-city", function (event) {
+                const clickedCity = $(this);
+                const currentCity = clickedCity.data("city");
+                $(".dropdown-container").remove();
+                $(".cics").remove();
+                $(".datepicker").remove();
+                $(".timepicker").remove();
+
+                // Dropdown konteyneri
+                const dropdownContainer = $("<div>")
+                    .addClass("dropdown-container") 
+                    .css({
+                        position: "absolute",
+                        left: event.pageX,
+                        top: event.pageY,
+                        zIndex: 1000,
+                        background: "#fff",
+                        border: "1px solid #ccc",
+                        padding: "5px",
+                        width: "200px",
+                        maxHeight: "300px",
+                        overflowY: "auto",
+                    });
+
+                
+
+                // Arama kutusu
+                const searchInput = $("<input>")
+                .addClass("search-container") 
+                    .attr("type", "text")
+                    .attr("placeholder", "Şehir Ara")
+                    .css({
+                        width: "100%",
+                        marginBottom: "5px",
+                        padding: "5px",
+                        boxSizing: "border-box",
+                    });
+
+                // Şehir listesi
+                const cityList = $("<ul>")
+                    .css({
+                        listStyleType: "none",
+                        padding: "0",
+                        margin: "0",
+                    })
+                    .append(
+                        `{% for city in cities %}
+             <li style="padding: 5px; cursor: pointer; ${currentCity === "{{ city }}" ? "background: #f0f0f0;" : ""}" data-city="{{ city }}">
+                 {{ city }}
+             </li>
+             {% endfor %}`
+                    );
+
+                // Arama işlevi
+                searchInput.on("input", function () {
+                    const searchTerm = $(this).val().toLowerCase();
+                    cityList.find("li").each(function () {
+                        const cityName = $(this).text().toLowerCase();
+                        $(this).toggle(cityName.includes(searchTerm));
+                    });
+                });
+
+                // Şehir seçimi
+                cityList.on("click", "li", function () {
+                    const selectedCity = $(this).data("city");
+                    if (selectedCity) {
+                        queryTextarea.val(queryTextarea.val().replace(currentCity, selectedCity));
+                        makeFieldsClickable();
+                    }
+                    dropdownContainer.remove();
+                });
+
+                // Dropdown'ı sayfaya ekle
+                dropdownContainer.append(searchInput).append(cityList).appendTo("body");
+            });
+
+           // CICS Deseni seçimi
+           queryDisplay.on("click", ".clickable-pattern", function (event) {
+                const clickedPattern = $(this);
+                const currentPattern = clickedPattern.data("pattern");
+
+                $(".dropdown-container").remove();
+                $(".cics").remove();
+                $(".datepicker").remove();
+                $(".timepicker").remove();
+
+                // Dropdown konteyneri
+                const dropdown = $("<div>")
+                    .addClass("cics") 
+                    .css({
+                        position: "absolute",
+                        left: event.pageX,
+                        top: event.pageY,
+                        zIndex: 1000,
+                        background: "#fff",
+                        border: "1px solid #ccc",
+                        padding: "5px",
+                        width: "200px",
+                        maxHeight: "300px",
+                        overflowY: "auto",
+                    });
+
+                
+
+                // Arama kutusu
+                // const searchInput = $("<input>")
+                //     .attr("type", "text")
+                //     .attr("placeholder", "Kurum Ara")
+                //     .css({
+                //         width: "100%",
+                //         marginBottom: "5px",
+                //         padding: "5px",
+                //         boxSizing: "border-box",
+                //     });
+
+                // Kurum listesi
+                const departmentList = $("<ul>")
+                    .css({
+                        listStyleType: "none",
+                        padding: "0",
+                        margin: "0",
+                    })
+                    .append(
+                        `
+                        <li style="padding: 5px; cursor: pointer; ${currentPattern === "CICSLA%P" ? "background: #f0f0f0;" : ""}" data-pattern="CICSLA%P">
+                           CICSLA%P
+                        </li>
+                        <li style="padding: 5px; cursor: pointer; ${currentPattern === "CICSMA%P" ? "background: #f0f0f0;" : ""}" data-pattern="CICSMA%P">
+                           CICSMA%P
+                        </li>
+                        <li style="padding: 5px; cursor: pointer; ${currentPattern === "CICSBA%P" ? "background: #f0f0f0;" : ""}" data-pattern="CICSBA%P">
+                           CICSBA%P
+                        </li>
+                       `
+                    );
+
+                // Arama işlevi
+                // searchInput.on("input", function () {
+                //     const searchDepartment = $(this).val().toLowerCase();
+                //     departmentList.find("li").each(function () {
+                //         const departmentName = $(this).text().toLowerCase();
+                //         $(this).toggle(departmentName.includes(searchDepartment));
+                //     });
+                // });
+
+                // Departman seçimi
+                departmentList.on("click", "li", function () {
+                    const selectedDepartment = $(this).data("pattern");
+                    if (selectedDepartment) {
+                        queryTextarea.val(queryTextarea.val().replace(currentPattern, selectedDepartment));
+                        makeFieldsClickable();
+                    }
+                    dropdown.remove();
+                });
+
+                // Dropdown'ı sayfaya ekle
+                dropdown.append(departmentList).appendTo("body");
+            });
+
+            // CICS Deseni seçimi
+            // queryDisplay.on("click", ".clickable-pattern", function (event) {
+            //     const clickedPattern = $(this);
+            //     const currentPattern = clickedPattern.data("pattern");
+
+            //     $(".dropdown-container").remove();
+            //     $(".cics").remove();
+            //     $(".datepicker").remove();
+            //     $(".timepicker").remove(); 
+
+            //     const dropdown = $("<select>")
+            //         .addClass("cics") 
+            //         .css({ position: "absolute", left: event.pageX, top: event.pageY, zIndex: 1000 })
+            //         .append(
+            //             `<option value="">Seçin</option>
+            //              <option value="CICSLA%P" ${currentPattern === "CICSLA%P" ? "selected" : ""}>CICSLA%P</option>
+            //              <option value="CICSMA%P" ${currentPattern === "CICSMA%P" ? "selected" : ""}>CICSMA%P</option>
+            //              <option value="CICSBA%P" ${currentPattern === "CICSBA%P" ? "selected" : ""}>CICSBA%P</option>`
+            //         )
+            //         .on("change", function () {
+            //             const selectedPattern = $(this).val();
+            //             if (selectedPattern) {
+            //                 queryTextarea.val(queryTextarea.val().replace(currentPattern, selectedPattern));
+            //                 makeFieldsClickable();
+            //             }
+            //             dropdown.remove();
+            //         })
+            //         .appendTo("body");
+            // });
+
+            // Tarih seçimi (Yıl ve Ay Seçimi de eklenmiş)
+            queryDisplay.on("click", ".clickable-date", function (event) {
+                const clickedDate = $(this);
+                const currentDate = clickedDate.data("date");
+
+                // Format belirlemek: Eğer tarih "yyyy/mm/dd" formatında geliyorsa, datepicker'a uygun formatı ayarlıyoruz.
+                const dateFormat = currentDate.includes("/") ? "yy/mm/dd" : "yy-mm-dd";
+
+                $(".dropdown-container").remove();
+                $(".cics").remove();
+
+                const tempInput = $("<input>")
+                    .css({ position: "absolute", left: event.pageX, top: event.pageY, zIndex: 1000 })
+                    .addClass("datepicker")
+                    .datepicker({
+                        dateFormat: dateFormat,  // Formatı datepicker'a veriyoruz
+                        defaultDate: currentDate,
+                        changeMonth: true,        // Ay seçimini aktif hale getire
+                        changeYear: true,         // Yıl seçimini aktif hale getir
+                        showButtonPanel: true,    // Buton panelini göster
+                        onClose: function (selectedDate) {
+                            if (selectedDate) {
+                                // Seçilen tarihi, mevcut tarihi değiştirecek şekilde sorguya uyguluyoruz
+                                queryTextarea.val(queryTextarea.val().replace(currentDate, selectedDate));
+                                makeFieldsClickable();
+                            }
+                            tempInput.remove();
+                        }
+                    })
+                    .appendTo("body")
+                    .datepicker("show");
+            });
+
+           
+
+            // Saat seçimi
+            queryDisplay.on("click", ".clickable-time", function (event) {
+                const clickedTime = $(this);
+                const currentTime = clickedTime.data("time");
+
+                $(".dropdown-container").remove();
+                $(".cics").remove();
+
+                const tempInput = $("<input>")
+                    .addClass("timepicker") 
+                    .css({ position: "absolute", left: event.pageX, top: event.pageY, zIndex: 1000 })
+                    .timepicker({
+                        timeFormat: "HH:mm:ss",
+                        defaultTime: currentTime,
+                        onClose: function (selectedTime) {
+                            if (selectedTime) {
+                                queryTextarea.val(queryTextarea.val().replace(currentTime, selectedTime));
+                                makeFieldsClickable();
+                            }
+                            tempInput.remove();
+                        }
+                    })
+                    .appendTo("body")
+                    .timepicker("show");
+            });
+
+            
+        });
+    </script>
+</body>
+
+</html>

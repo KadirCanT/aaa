@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>CICS RAPORLAMA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        /* Dropboxların düzenlenmesi */
+        .query-groups {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .query-group {
+            flex: 1 1 30%;
+            max-width: 30%;
+            text-align: center;
+        }
+
+        .query-group select {
+            width: 90%;
+            padding: 10px;
+            font-size: 1rem;
+        }
+
+        /* Sorgu detaylarının stili */
+        .query-details {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #f0f8ff;
+            border: 2px solid #cce7ff;
+        }
+
+        .query-details h3 {
+            color: #0056b3;
+        }
+
+        .query-details p {
+            margin-bottom: 15px;
+        }
+
+        .query-details button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .query-details button:hover {
+            background-color: #45a049;
+        }
+
+        /* Sorgu ekleme kısmı */
+        .add-query {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+        }
+
+        .add-query h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .add-query label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .add-query input,
+        .add-query textarea,
+        .add-query select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .add-query button {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .add-query button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+
+    <script>
+        function showQueryDetails(selectElement) {
+            const queryDetailsDivs = document.querySelectorAll('.query-details');
+            queryDetailsDivs.forEach(div => div.style.display = 'none');
+
+            const selectedValue = selectElement.value;
+            if (selectedValue) {
+                const selectedDiv = document.getElementById(`query-details-${selectedValue}`);
+                if (selectedDiv) {
+                    selectedDiv.style.display = 'block';
+                }
+            }
+        }
+
+        const defaultQueries = {
+            üye: "SELECT * FROM uyeler WHERE tarih BETWEEN CURDATE() - INTERVAL 1 MONTH AND CURDATE();",
+            now: "SELECT * FROM islemler WHERE tarih = CURDATE();",
+            son: "SELECT * FROM islemler WHERE tarih >= CURDATE() - INTERVAL 1 MONTH;",
+            heatmap: "SELECT * FROM okul.okullar WHERE okul_tipi = 'LİSE';",
+            aylık: "SELECT * FROM raporlar WHERE tarih BETWEEN CURDATE() - INTERVAL 1 MONTH AND CURDATE();"
+        };
+
+        function setDefaultQuery1() {
+            const selectedCategory = document.getElementById('category1').value;
+            const queryTextarea = document.getElementById('new_query1');
+            if (selectedCategory && defaultQueries[selectedCategory]) {
+                queryTextarea.value = defaultQueries[selectedCategory];
+            } else {
+                queryTextarea.value = "";
+            }
+        }
+
+        function setDefaultQuery2() {
+            const selectedCategory = document.getElementById('category2').value;
+            const queryTextarea = document.getElementById('new_query2');
+            if (selectedCategory && defaultQueries[selectedCategory]) {
+                queryTextarea.value = defaultQueries[selectedCategory];
+            } else {
+                queryTextarea.value = "";
+            }
+        }
+
+        function updateProductType1() {
+            const selectedProductType = document.getElementById('product_type1').value;
+            const queryTextarea = document.getElementById('new_query1');
+            queryTextarea.value = queryTextarea.value.replace(/LIKE\s+'.*?'/i, `LIKE '${selectedProductType}'`);
+        }
+
+        function updateProductType2() {
+            const selectedProductType = document.getElementById('product_type2').value;
+            const queryTextarea = document.getElementById('new_query2');
+            queryTextarea.value = queryTextarea.value.replace(/LIKE\s+'.*?'/i, `LIKE '${selectedProductType}'`);
+        }
+
+        function updateQueryText1() {
+            const selectedCity = document.getElementById('city1').value;
+            const queryTextarea = document.getElementById('new_query1');
+            queryTextarea.value = queryTextarea.value.replace(/sehir\s*=\s*'.*?'/i, `sehir='${selectedCity}'`);
+        }
+
+        function updateQueryText2() {
+            const selectedCity = document.getElementById('city2').value;
+            const queryTextarea = document.getElementById('new_query2');
+            queryTextarea.value = queryTextarea.value.replace(/sehir\s*=\s*'.*?'/i, `sehir='${selectedCity}'`);
+        }
+    </script>
+</head>
+
+<body>
+    <header>
+        <h1>CICS RAPORLAR</h1>
+    </header>
+
+    <div class="container">
+        <!-- Sorguları türlere göre gruplandırılmış şekilde listeleme -->
+        <div class="query-groups">
+            {% for query_type, queries in grouped_queries.items() %}
+            <div class="query-group">
+                <h2>{{ query_type | capitalize }}</h2>
+                <select onchange="showQueryDetails(this)">
+                    <option value="">Bir sorgu seçin...</option>
+                    {% for query in queries %}
+                    <option value="{{ query.id }}">{{ query.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Sorgu detayları -->
+        <div id="query-details-container">
+            {% for query_type, queries in grouped_queries.items() %}
+            {% for query in queries %}
+            <div id="query-details-{{ query.id }}" class="query-details">
+                <h3>{{ query.title }}</h3>
+                <p>{{ query.query_text }}</p>
+                <a href="{{ url_for('query', report='report1', query_id=query.id) }}">
+                    <button>Sorguyu Çalıştır</button>
+                </a>
+                <form method="post" action="{{ url_for('delete_query', query_id=query.id) }}" style="display:inline;">
+                    <input type="hidden" name="redirect_url" value="{{ request.url }}">
+                    <input type="hidden" name="report_table" value="queries_report1">
+                    <button type="submit" onclick="return confirm('Bu sorguyu silmek istediğinize emin misiniz?');">
+                        Sorguyu Sil
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+            {% endfor %}
+        </div>
+
+        <!-- Form 2: Kaydet ve Çalıştır -->
+        <div class="add-query">
+            <h2>Yeni Sorgu Ekle ve Çalıştır (Form 2)</h2>
+            <form method="post" action="{{ url_for('add_and_execute_query') }}">
+                <input type="hidden" name="redirect_url" value="{{ request.url }}">
+                <input type="hidden" name="page_name" value="report1">
+
+                <label>Sorgu Başlığı:</label>
+                <input type="text" name="title" required>
+
+                <label>Kategori Seçin:</label>
+                <select id="category2" name="type" onchange="setDefaultQuery2()">
+                    <option value="">Bir kategori seçin...</option>
+                    <option value="üye">Üye Trend</option>
+                    <option value="now">Bugün</option>
+                    <option value="son">Son 1 Ay</option>
+                    <option value="heatmap">Heatmap</option>
+                    <option value="aylık">Aylık Rapor</option>
+                </select>
+
+                <label>Kurum ID Seçin:</label>
+                <select id="city2" onchange="updateQueryText2()">
+                    <option value="">Bir şehir seçin...</option>
+                    <option value="SAMSUN">Samsun</option>
+                    <option value="ANKARA">Ankara</option>
+                    <option value="ISTANBUL">İstanbul</option>
+                    <option value="IZMIR">İzmir</option>
+                </select>
+
+                <label>Ürün Tipi Seçin:</label>
+                <select id="product_type2" onchange="updateProductType2()">
+                    <option value="">Bir ürün tipi seçin...</option>
+                    <option value="CICSMA%P">CICSMA%P</option>
+                    <option value="CICSLA%P">CICSLA%P</option>
+                    <option value="CICSBA%P">CICSBA%P</option>
+                </select>
+
+                <label>Sorgu Metni:</label>
+                <textarea id="new_query2" name="new_query" required></textarea>
+
+                <button type="submit">Kaydet ve Çalıştır</button>
+            </form>
+        </div>
+
+        <!-- Form 1: Sadece Kaydet -->
+        <div class="add-query">
+            <h2>Yeni Sorgu Ekle (Form 1)</h2>
+            <form method="post" action="{{ url_for('add_query') }}">
+                <input type="hidden" name="redirect_url" value="{{ request.url }}">
+                <input type="hidden" name="page_name" value="report1">
+
+                <label>Sorgu Başlığı:</label>
+                <input type="text" name="title" required>
+
+                <label>Kategori Seçin:</label>
+                <select id="category1" name="type" onchange="setDefaultQuery1()">
+                    <option value="">Bir kategori seçin...</option>
+                    <option value="üye">Üye Trend</option>
+                    <option value="now">Bugün</option>
+                    <option value="son">Son 1 Ay</option>
+                    <option value="heatmap">Heatmap</option>
+                    <option value="aylık">Aylık Rapor</option>
+                </select>
+
+                <label>Kurum ID Seçin:</label>
+                <select id="city1" onchange="updateQueryText1()">
+                    <option value="">Bir şehir seçin...</option>
+                    <option value="SAMSUN">Samsun</option>
+                    <option value="ANKARA">Ankara</option>
+                    <option value="ISTANBUL">İstanbul</option>
+                    <option value="IZMIR">İzmir</option>
+                </select>
+
+                <label>Ürün Tipi Seçin:</label>
+                <select id="product_type1" onchange="updateProductType1()">
+                    <option value="">Bir ürün tipi seçin...</option>
+                    <option value="CICSMA%P">CICSMA%P</option>
+                    <option value="CICSLA%P">CICSLA%P</option>
+                    <option value="CICSBA%P">CICSBA%P</option>
+                </select>
+
+                <label>Sorgu Metni:</label>
+                <textarea id="new_query1" name="new_query" required></textarea>
+
+                <button type="submit">Sorgu Ekle</button>
+            </form>
+        </div>
+    </div>
+</body>
+
+</html>

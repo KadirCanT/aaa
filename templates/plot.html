@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>{{ query_title }}</title>
+    <script src="{{ url_for('static', filename='js/jquery-3.6.0.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@1.1.0"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+        }
+
+        .container {
+            width: 95%;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        .controls form {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .controls select,
+        .controls button {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        .back-home {
+            margin-top: 20px;
+        }
+
+        table.dataTable {
+            margin-top: 30px;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>{{ query_title }}</h1>
+
+        <canvas id="dynamicChart"></canvas>
+
+        <div class="controls">
+            <form method="POST" action="{{ url_for('plot_sql') }}">
+                <input type="hidden" name="query_title" value="{{ query_title }}">
+                <input type="hidden" name="query_text" value="{{ request.form.query_text }}">
+
+                {% for col in y_columns %}
+                    <label>{{ col }} Tipi:
+                        <select name="chart_type_{{ col }}">
+                            <option value="line" {% if chart_types[col] == 'line' %}selected{% endif %}>Line</option>
+                            <option value="bar" {% if chart_types[col] == 'bar' %}selected{% endif %}>Bar</option>
+                        </select>
+                    </label>
+                {% endfor %}
+
+                <button type="submit">Grafiği Güncelle</button>
+            </form>
+        </div>
+
+        <table id="dataTable" class="display">
+            <thead>
+                <tr>
+                    <th>X</th>
+                    {% for y in y_columns %}
+                        <th>{{ y }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in range(x_data|length) %}
+                    <tr>
+                        <td>{{ x_data[i] }}</td>
+                        {% for j in range(y_columns|length) %}
+                            <td>{{ y_data[j][i] }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="back-home">
+            <a href="{{ url_for('home') }}">
+                <button>Back to Home</button>
+            </a>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        // Ensure the template variables are rendered as valid JS arrays/objects
+        const xData = {{ x_data | tojson | safe }};
+        const yColumns = {{ y_columns | tojson | safe }};
+        const yData = {{ y_data | tojson | safe }};
+        const chartTypes = {{ chart_types | tojson | safe }};
+
+        const ctx = document.getElementById('dynamicChart').getContext('2d');
+
+        const chartColors = [
+            'rgba(255, 99, 132, 1)',
+            'rgba(54, 162, 235, 1)',
+            'rgba(255, 206, 86, 1)',
+            'rgba(75, 192, 192, 1)',
+            'rgba(153, 102, 255, 1)',
+            'rgba(255, 159, 64, 1)',
+            'rgba(199, 199, 199, 1)',
+            'rgba(83, 102, 255, 1)',
+            'rgba(60, 179, 113, 1)'
+        ];
+
+        const calculateAverage = data => {
+            const sum = data.reduce((acc, val) => acc + val, 0);
+            return (sum / data.length).toFixed(2);
+        };
+
+        const annotation = yColumns.reduce((annos, label, index) => {
+            const avg = calculateAverage(yData[index]);
+            const color = chartColors[index % chartColors.length].replace('1)', '0.5)');
+
+            annos[`line${index}`] = {
+                type: 'line',
+                yMin: avg,
+                yMax: avg,
+                borderColor: color,
+                borderWidth: 1,
+                label: {
+                    content: `${label} Avg: ${avg}`,
+                    enabled: true,
+                    position: 'end',
+                },
+                yScaleID: 'y'
+            };
+            return annos;
+        }, {});
+
+        const datasets = yColumns.map((label, index) => {
+            const color = chartColors[index % chartColors.length];
+            const bgColor = color.replace('1)', '0.2)');
+
+            return {
+                label: label,
+                data: yData[index],
+                borderColor: color,
+                backgroundColor: bgColor,
+                borderWidth: 2,
+                fill: false,
+                tension: 0.1,
+                type: chartTypes[label],
+                yAxisID: 'y'
+            };
+        });
+
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: xData,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    annotation: { annotations: annotation },
+                    zoom: {
+                        zoom: {
+                            wheel: { enabled: true },
+                            pinch: { enabled: true },
+                            mode: 'x',
+                        },
+                        pan: {
+                            enabled: true,
+                            mode: 'x',
+                        },
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'X Ekseni' },
+                    },
+                    y: {
+                        title: { display: true, text: 'Y Ekseni' },
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

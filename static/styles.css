@@ -1,0 +1,247 @@
+/* Genel Stiller */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f4f4;
+}
+
+header {
+    background-color: #333;
+    color: white;
+    padding: 15px 0;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+}
+
+.container {
+    width: 80%;
+    margin: 20px auto;
+    padding: 20px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Başlıklar */
+h2 {
+    color: #333;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/* Sorgu Kutuları */
+.query-box {
+    background-color: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 15px;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.query-box h3 {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+    color: #333;
+}
+
+.query-box button {
+    background-color: #28a745;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.query-box button:hover {
+    background-color: #218838;
+    transform: translateY(-2px);
+}
+
+.query-box button:active {
+    background-color: #1e7e34;
+    transform: translateY(0);
+}
+
+/* Yeni Sorgu Ekleme */
+.add-query {
+    margin-top: 30px;
+}
+
+.add-query form {
+    display: flex;
+    flex-direction: column;
+}
+
+.add-query label {
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.add-query input, .add-query textarea {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    margin-bottom: 15px;
+}
+
+.add-query button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.add-query button:hover {
+    background-color: #0056b3;
+    transform: translateY(-2px);
+}
+
+.add-query button:active {
+    background-color: #004494;
+    transform: translateY(0);
+}
+
+/* Sonuç Tablosu */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+table th, table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+
+table th {
+    background-color: #f4f4f4;
+    color: #333;
+}
+
+table tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+/* Diğer */
+a {
+    text-decoration: none;
+}
+button {
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 16px;
+    margin: 4px 2px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+/* Styles for the copy query page */
+.copy-query-container {
+    width: 80%;
+    margin: 20px auto;
+    padding: 20px;
+    background-color: #fff;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.copy-query-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.copy-query-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.copy-query-form label {
+    font-weight: bold;
+}
+
+.copy-query-form input,
+.copy-query-form textarea {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+.copy-query-form button {
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.copy-query-form button:hover {
+    background-color: #0056b3;
+}
+
+/* Styles for delete button */
+.query-box form {
+    display: inline;
+}
+
+.query-box button {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+.query-box button:hover {
+    background-color: #c82333;
+}
+
+/* Styles for dropdown menu */
+select {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    background-color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    transition: border-color 0.3s, background-color 0.3s;
+}
+
+select:hover {
+    border-color: #aaa;
+}
+
+select:focus {
+    outline: none;
+    border-color: #007bff;
+    background-color: #fefefe;
+}
+/* Date Inputs */
+input[type="date"] {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    margin-bottom: 15px;
+    font-size: 16px;
+}
+
+input[type="date"]:focus {
+    border-color: #007bff;
+    outline: none;
+}
